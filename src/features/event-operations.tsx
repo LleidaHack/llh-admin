@@ -226,6 +226,19 @@ export function EventOperations({
     }
   }
   const base = `/v1/operations/${id}`;
+  async function launchBullReveal() {
+    setBusy(true);
+    setError("");
+    try {
+      const { listeners } = await request<{ listeners: number }>(base + "/bull-reveal", "POST");
+      if (listeners) toast.success("Ordre enviada a les pantalles del Live");
+      else toast.info("No hi ha pantalles connectades al Live");
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   const update = (key: string, value: any) =>
     setDraft((d) => ({ ...d, [key]: value }));
   const updateItem = (key: string, index: number, field: string, value: any) =>
@@ -300,6 +313,16 @@ export function EventOperations({
         <p role="alert" className="rounded border border-red-500 p-3">
           {error}
         </p>
+      )}
+      {tab === "live" && (
+        <Card>
+          <CardHeader><CardTitle>Activitat sorpresa</CardTitle></CardHeader>
+          <CardContent>
+            <Button type="button" disabled={busy} onClick={launchBullReveal}>
+              Llançar el toro mecànic al Live
+            </Button>
+          </CardContent>
+        </Card>
       )}
       {["live", "activities", "challenges", "prizes", "rooms"].includes(
         tab,
