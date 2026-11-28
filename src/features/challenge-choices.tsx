@@ -7,7 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 type Results = {
   total_teams: number;
   voted: number;
-  teams: { group_id: number; team: string; challenge: string | null }[];
+  // Absent until the backend release with the team MLH checkbox.
+  mlh?: number;
+  teams: {
+    group_id: number;
+    team: string;
+    challenge: string | null;
+    mlh?: boolean;
+  }[];
   challenges: { id: string; title: string; count: number }[];
 };
 export function ChallengeChoices({
@@ -135,6 +142,11 @@ export function ChallengeChoices({
                   <strong>{c.count}</strong> · {c.title}
                 </div>
               ))}
+              {results.mlh !== undefined && (
+                <div className="rounded border p-3">
+                  <strong>{results.mlh}</strong> · També fan MLH
+                </div>
+              )}
             </div>
             <details>
               <summary className="cursor-pointer text-sm">
@@ -146,6 +158,9 @@ export function ChallengeChoices({
                     <tr>
                       <th className="p-2">Equip</th>
                       <th className="p-2">Repte</th>
+                      {results.mlh !== undefined && (
+                        <th className="p-2">MLH</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -158,6 +173,9 @@ export function ChallengeChoices({
                             t.challenge ||
                             "Pendent"}
                         </td>
+                        {results.mlh !== undefined && (
+                          <td className="p-2">{t.mlh ? "Sí" : "—"}</td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
