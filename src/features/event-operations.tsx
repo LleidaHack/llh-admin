@@ -1,6 +1,7 @@
 "use client";
 import { toast } from "sonner";
 import { ActivityRanking } from "./activity-ranking";
+import { ActivityGuesses } from "./activity-guesses";
 import { CsvImport } from "@/components/csv-import";
 import { importChallenges } from "@/lib/csv-import";
 
@@ -31,6 +32,7 @@ const labels: Record<string, string> = {
   stock: "Unitats disponibles",
   published: "Publicat",
   timed: "Registrar temps i rànquing (millor intent)",
+  coin_guess: "Compta LleidaCoins (anotar la xifra que diu en escanejar)",
   paused: "En pausa",
   url: "Enllaç",
 };
@@ -59,6 +61,7 @@ const templates: Record<string, Item> = {
     location: "",
     points: 0,
     timed: false,
+    coin_guess: false,
     published: true,
   },
   faqs: { question: "", answer: "" },
@@ -122,6 +125,9 @@ export function EventOperations({
   const timedScan =
     scan.kind === "activity" &&
     data?.activities?.some((a: Item) => a.id === scan.target && a.timed);
+  const guessScan =
+    scan.kind === "activity" &&
+    data?.activities?.some((a: Item) => a.id === scan.target && a.coin_guess);
   const [alert, setAlert] = useState({
     title: "",
     message: "",
@@ -571,14 +577,29 @@ export function EventOperations({
                                 className="ml-2"
                                 type="checkbox"
                                 checked={!!item[field]}
-                                onChange={(e) =>
-                                  updateItem(
+                                onChange={(e) => {
+                                  // An activity records either times or guesses.
+                                  const other =
+                                    e.target.checked &&
+                                    {
+                                      timed: "coin_guess",
+                                      coin_guess: "timed",
+                                    }[field];
+                                  update(
                                     key,
-                                    index,
-                                    field,
-                                    e.target.checked,
-                                  )
-                                }
+                                    draft[key].map((it: Item, i: number) =>
+                                      i === index
+                                        ? {
+                                            ...it,
+                                            [field]: e.target.checked,
+                                            ...(other
+                                              ? { [other]: false }
+                                              : {}),
+                                          }
+                                        : it,
+                                    ),
+                                  );
+                                }}
                               />
                             ) : (
                               <Input
@@ -738,6 +759,9 @@ export function EventOperations({
       {tab === "activities" && (
         <ActivityRanking eventId={id} activities={data.activities || []} />
       )}
+      {tab === "activities" && (
+        <ActivityGuesses eventId={id} activities={data.activities || []} />
+      )}
       {tab === "meals" && (
         <div className="space-y-4">
           <p>
@@ -824,6 +848,7 @@ export function EventOperations({
               ...(timedScan
                 ? { duration_ms: Math.round(Number(scanDuration) * 1000) }
                 : {}),
+              ...(guessScan ? { guess: Number(scanDuration) } : {}),
             };
             // Reuse the operation_id when the same request is resent after a
             // failure, so a lost response cannot apply the operation twice.
@@ -931,6 +956,20 @@ export function EventOperations({
                   ),
                 )}
               </select>
+            </label>
+          )}
+          {guessScan && (
+            <label>
+              LleidaCoins que diu
+              <Input
+                type="number"
+                min="0"
+                max="1000000"
+                step="1"
+                required
+                value={scanDuration}
+                onChange={(e) => setScanDuration(e.target.value)}
+              />
             </label>
           )}
           {timedScan && (
