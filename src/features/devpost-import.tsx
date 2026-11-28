@@ -49,11 +49,17 @@ const fields: Record<string, string> = {
   repository_url: "Repositori (opcional)",
   demo_url: "Demo / vídeo (opcional)",
   team: "Codi d’equip HackEPS",
+  email: "Email de qui entrega (opcional, vincula per participant)",
   challenge: "Repte (sense columna, s’utilitza el del perfil)",
   mlh: "MLH (opcional)",
+  prizes: "Premis opt-in (opcional, [MLH] activa MLH)",
   status: "Estat de l’entrega",
 };
 const messages: Record<string, string> = {
+  "Team found by participant email; check it before importing":
+    "Equip trobat pel correu d’un participant. Revisa’l abans d’importar.",
+  "Participant emails belong to several teams; assign it manually":
+    "Els correus són de participants de diversos equips. Assigna’l manualment.",
   "Import preview is stale; preview again":
     "Les dades han canviat. Torna a previsualitzar abans d’importar.",
   "Resolve all preview errors before importing":
