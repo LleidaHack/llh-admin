@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   CalendarDays,
+  Ticket,
   Building2,
   Users,
   LogOut,
@@ -27,6 +28,7 @@ import { ViewerContext } from "@/lib/viewer";
 import { cn } from "@/lib/utils";
 
 const nav = [
+  { href: "/raffles", label: "Sortejos", icon: Ticket },
   { href: "/events", label: "Esdeveniments", icon: CalendarDays },
   { href: "/companies", label: "Empreses", icon: Building2 },
   { href: "/users", label: "Usuaris", icon: Users },
