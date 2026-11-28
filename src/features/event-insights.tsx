@@ -45,8 +45,22 @@ import { dietaryWarning } from "@/lib/dietary";
 import { ParticipantNotes } from "./participant-notes";
 import {
   statisticLabels,
+  statisticsFieldsFor,
+  statisticsRoleGroup,
+  statisticsRoleGroups,
+  statisticsRoleSummary,
   type StatisticsParticipant,
+  type StatisticsRoleGroup,
 } from "@/lib/event-statistics";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
 
 // The backend returns these endpoints as untyped dicts/lists, so render whatever
 // shape comes back generically instead of hard-coding fields that may drift.
@@ -174,17 +188,77 @@ function Section({
   );
 }
 
+function RoleSummaryTable({
+  participants,
+}: {
+  participants: StatisticsParticipant[];
+}) {
+  const rows = statisticsRoleSummary(participants);
+  const cell = (value: number | null) => (
+    <TableCell className="text-right tabular-nums">
+      {value === null ? "—" : value}
+    </TableCell>
+  );
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Perfil</TableHead>
+          <TableHead className="text-right">Persones</TableHead>
+          <TableHead className="text-right">Check-in</TableHead>
+          <TableHead className="text-right">Han menjat</TableHead>
+          <TableHead className="text-right">Àpats servits</TableHead>
+          <TableHead className="text-right">Activitats</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow
+            key={row.key}
+            className={row.key === "total" ? "font-medium" : undefined}
+          >
+            <TableCell>{row.label}</TableCell>
+            {cell(row.people)}
+            {cell(row.checkedIn)}
+            {cell(row.ate)}
+            {cell(row.meals)}
+            {cell(row.activities)}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 export function StatisticsTab({ id }: { id: number }) {
   const stats = useResource<StatisticsParticipant[]>(
-    `/v1/event/${id}/statistics_participants`,
+    `/v1/event/${id}/statistics_participants?by_role=true`,
   );
   const unregistered = useResource<unknown>(
     `/v1/event/${id}/count_unregistered_hackers/`,
   );
+  const [roleGroup, setRoleGroup] = useState<StatisticsRoleGroup>("hackers");
+  const people = stats.data ?? [];
+  const selected = people.filter(
+    (person) => statisticsRoleGroup(person) === roleGroup,
+  );
   return (
     <div className="flex flex-col gap-5">
       <Section
-        title="Respostes dels acceptats"
+        title="Resum per perfil"
+        description="Check-in: hackers amb entrada registrada o persones amb acreditació vinculada. Àpats i activitats compten cada àpat o activitat diferent un sol cop per persona."
+        loading={stats.loading}
+        error={stats.error}
+        onReload={stats.reload}
+      >
+        {stats.data ? (
+          <RoleSummaryTable participants={stats.data} />
+        ) : (
+          <EmptyBox title="Sense estadístiques" />
+        )}
+      </Section>
+      <Section
+        title="Respostes per perfil"
         loading={stats.loading}
         error={stats.error}
         onReload={stats.reload}
@@ -192,7 +266,40 @@ export function StatisticsTab({ id }: { id: number }) {
         {stats.data === undefined || stats.data === null ? (
           <EmptyBox title="Sense estadístiques" />
         ) : (
-          <StatisticsGroups key={id} participants={stats.data} />
+          <Tabs
+            value={roleGroup}
+            onValueChange={(value) =>
+              setRoleGroup(value as StatisticsRoleGroup)
+            }
+          >
+            <TabsList className="h-auto flex-wrap">
+              {statisticsRoleGroups.map((group) => (
+                <TabsTrigger key={group.key} value={group.key}>
+                  {group.label} (
+                  {
+                    people.filter(
+                      (person) => statisticsRoleGroup(person) === group.key,
+                    ).length
+                  }
+                  )
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <div className="pt-3">
+              {roleGroup !== "hackers" && (
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Mentors, empreses i convidats no omplen el formulari
+                  d&apos;inscripció: només es mostren les restriccions
+                  alimentàries del seu perfil.
+                </p>
+              )}
+              <StatisticsGroups
+                key={`${id}-${roleGroup}`}
+                participants={selected}
+                fields={statisticsFieldsFor(roleGroup)}
+              />
+            </div>
+          </Tabs>
         )}
       </Section>
       <Section

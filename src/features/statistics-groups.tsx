@@ -24,16 +24,20 @@ import {
 export function StatisticsGroups({
   participants,
   onlyDietary = false,
+  fields,
 }: {
   participants: StatisticsParticipant[];
   onlyDietary?: boolean;
+  fields?: string[];
 }) {
   const [selected, setSelected] = useState<{
     field: string;
     label: string;
   } | null>(null);
   const categories = participantStatistics(participants).filter(
-    (category) => !onlyDietary || category.field === "food_restrictions",
+    (category) =>
+      (!onlyDietary || category.field === "food_restrictions") &&
+      (!fields || fields.includes(category.field)),
   );
   const category = categories.find((item) => item.field === selected?.field);
   const group = category?.groups.find((item) => item.label === selected?.label);
@@ -87,7 +91,7 @@ export function StatisticsGroups({
                 </ul>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Sense participants acceptats.
+                  Ningú en aquest grup.
                 </p>
               )}
             </CardContent>
@@ -106,8 +110,8 @@ export function StatisticsGroups({
               {category?.label} · {group?.label}
             </DialogTitle>
             <DialogDescription>
-              {group?.participants.length ?? 0} participants acceptats. Es
-              mostra la resposta original de cadascú.
+              {group?.participants.length ?? 0} persones. Es mostra la resposta
+              original de cadascú.
             </DialogDescription>
           </DialogHeader>
           <Table>

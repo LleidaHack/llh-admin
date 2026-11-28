@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { groupEventStatistics } from "./event-statistics";
+import {
+  groupEventStatistics,
+  statisticsFieldsFor,
+  statisticsRoleGroup,
+  statisticsRoleSummary,
+  type StatisticsParticipant,
+} from "./event-statistics";
 
 describe("groupEventStatistics", () => {
   it("counts repeated responses and normalizes accents, case and whitespace without merging distinct places", () => {
@@ -129,4 +135,46 @@ it("excludes unconfirmed people only from catering statistics", () => {
   expect(
     categories.find((c) => c.field === "location")?.groups[0].participants,
   ).toHaveLength(3);
+});
+
+describe("statistics by role", () => {
+  const person = (
+    id: number,
+    extra: Partial<StatisticsParticipant>,
+  ): StatisticsParticipant => ({ id, ...extra }) as StatisticsParticipant;
+
+  it("groups companies with guests and treats rows without a role as hackers", () => {
+    expect(statisticsRoleGroup(person(1, {}))).toBe("hackers");
+    expect(statisticsRoleGroup(person(2, { role: "mentor" }))).toBe("mentors");
+    expect(statisticsRoleGroup(person(3, { role: "empresa" }))).toBe("guests");
+    expect(statisticsRoleGroup(person(4, { role: "convidat" }))).toBe("guests");
+    expect(statisticsFieldsFor("mentors")).toEqual(["food_restrictions"]);
+    expect(statisticsFieldsFor("hackers")).toContain("studies");
+  });
+
+  it("summarises check-ins, meals and activities per role and in total", () => {
+    const rows = statisticsRoleSummary([
+      person(1, { role: "hacker", checked_in: true, meals: 2, activities: 1 }),
+      person(1, { role: "hacker", checked_in: true, meals: 2, activities: 1 }),
+      person(2, { role: "hacker", checked_in: false, meals: 0, activities: 0 }),
+      person(3, { role: "mentor", checked_in: true, meals: 1, activities: 0 }),
+      person(4, { role: "empresa", checked_in: true, meals: 1, activities: 2 }),
+      person(5, { role: "convidat", checked_in: false, meals: 0 }),
+    ]);
+    expect(rows.map((row) => [row.key, row.people, row.checkedIn])).toEqual([
+      ["hackers", 2, 1],
+      ["mentors", 1, 1],
+      ["guests", 2, 1],
+      ["total", 5, 3],
+    ]);
+    expect(rows.at(-1)).toMatchObject({ ate: 3, meals: 4, activities: 3 });
+  });
+
+  it("shows unknown activity counts when the backend does not send them", () => {
+    expect(statisticsRoleSummary([person(1, {})])[0]).toMatchObject({
+      people: 1,
+      checkedIn: null,
+      meals: null,
+    });
+  });
 });
