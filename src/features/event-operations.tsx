@@ -2,6 +2,7 @@
 import { toast } from "sonner";
 import { ActivityRanking } from "./activity-ranking";
 import { ActivityGuesses } from "./activity-guesses";
+import { CoinBalances } from "./coin-balances";
 import { CsvImport } from "@/components/csv-import";
 import { importChallenges } from "@/lib/csv-import";
 
@@ -122,6 +123,7 @@ export function EventOperations({
     round: 1,
   });
   const [scanDuration, setScanDuration] = useState("");
+  const [coinScans, setCoinScans] = useState(0);
   const timedScan =
     scan.kind === "activity" &&
     data?.activities?.some((a: Item) => a.id === scan.target && a.timed);
@@ -865,6 +867,7 @@ export function EventOperations({
                 scanAttempt.current = null;
                 setScan((s) => ({ ...s, code: "" }));
                 setScanDuration("");
+                setCoinScans((n) => n + 1);
                 return result;
               } catch (e) {
                 // Definitive rejections get a fresh id on the next attempt;
@@ -998,6 +1001,7 @@ export function EventOperations({
           <Button disabled={busy}>Registrar</Button>
         </form>
       )}
+      {tab === "coins" && <CoinBalances eventId={id} refresh={coinScans} />}
       {tab === "alerts" && (
         <div className="@container">
           <div className="grid items-start gap-6 @min-[46rem]:grid-cols-2">
