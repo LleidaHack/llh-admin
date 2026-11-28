@@ -85,10 +85,94 @@ export function statisticValueLabel(field: string, value: unknown): string {
   return raw;
 }
 
+export type StatisticsRole = "hacker" | "mentor" | "empresa" | "convidat";
 export type StatisticsParticipant = HackerProfile & {
   id: number;
   confirmed_assistance?: boolean;
+  // Only present when requested with ?by_role=true; older backends omit them.
+  role?: StatisticsRole;
+  checked_in?: boolean;
+  meals?: number;
+  activities?: number;
 };
+
+export const statisticsRoleGroups = [
+  { key: "hackers", label: "Hackers", roles: ["hacker"] },
+  { key: "mentors", label: "Mentors", roles: ["mentor"] },
+  {
+    key: "guests",
+    label: "Empreses i convidats",
+    roles: ["empresa", "convidat"],
+  },
+] as const satisfies readonly {
+  key: string;
+  label: string;
+  roles: readonly StatisticsRole[];
+}[];
+export type StatisticsRoleGroup = (typeof statisticsRoleGroups)[number]["key"];
+
+export function statisticsRoleGroup(
+  person: StatisticsParticipant,
+): StatisticsRoleGroup {
+  return (
+    statisticsRoleGroups.find((group) =>
+      (group.roles as readonly string[]).includes(person.role ?? "hacker"),
+    )?.key ?? "hackers"
+  );
+}
+
+// Registration answers (studies, location...) only exist for hackers; invited
+// people only have dietary information.
+export function statisticsFieldsFor(group: StatisticsRoleGroup) {
+  return group === "hackers"
+    ? Object.keys(statisticLabels)
+    : ["food_restrictions"];
+}
+
+export type RoleSummary = {
+  key: StatisticsRoleGroup | "total";
+  label: string;
+  people: number;
+  checkedIn: number | null;
+  ate: number | null;
+  meals: number | null;
+  activities: number | null;
+};
+export function statisticsRoleSummary(
+  participants: StatisticsParticipant[],
+): RoleSummary[] {
+  const unique = [
+    ...new Map(participants.map((person) => [person.id, person])).values(),
+  ];
+  const hasActivity = unique.some((person) => person.checked_in !== undefined);
+  const summarise = (
+    key: RoleSummary["key"],
+    label: string,
+    people: StatisticsParticipant[],
+  ): RoleSummary => ({
+    key,
+    label,
+    people: people.length,
+    checkedIn: hasActivity ? people.filter((p) => p.checked_in).length : null,
+    ate: hasActivity ? people.filter((p) => (p.meals ?? 0) > 0).length : null,
+    meals: hasActivity
+      ? people.reduce((sum, p) => sum + (p.meals ?? 0), 0)
+      : null,
+    activities: hasActivity
+      ? people.reduce((sum, p) => sum + (p.activities ?? 0), 0)
+      : null,
+  });
+  return [
+    ...statisticsRoleGroups.map((group) =>
+      summarise(
+        group.key,
+        group.label,
+        unique.filter((person) => statisticsRoleGroup(person) === group.key),
+      ),
+    ),
+    summarise("total", "Total", unique),
+  ];
+}
 export function participantStatistics(participants: StatisticsParticipant[]) {
   const unique = [
     ...new Map(participants.map((person) => [person.id, person])).values(),
