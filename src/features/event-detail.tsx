@@ -10,6 +10,7 @@ import { confirmDiscardUnsaved, setUnsavedChanges } from "@/lib/unsaved";
 import { ParticipantExportTab } from "./participant-export";
 import { CreditsExport } from "./credits-export";
 import { TeamMemberDialog } from "./user-profile";
+import { EventStaffAttendance } from "./event-staff-attendance";
 import { useParticipantDetails } from "./use-participant-details";
 import {
   createCompanyCatalogueLoader,
@@ -100,6 +101,7 @@ const eventMenu = [
       ["participants", "Inscripcions"],
       ["teams", "Equips"],
       ["checkin", "Assistència"],
+      ["staff-attendance", "Staff"],
       ["mentors", "Mentors"],
       ["guests", "Convidats"],
       ["company-tickets", "Entrades d’empresa"],
@@ -757,6 +759,9 @@ export function EventDetail({
             </TabsTrigger>
           ))}
         </TabsList>
+        <TabsContent value="staff-attendance" className="pt-4">
+          <EventStaffAttendance key={id} eventId={id} />
+        </TabsContent>
         <TabsContent value="mentors" className="pt-4">
           <EventMentors base={`/v1/operations/${id}`} />
         </TabsContent>
