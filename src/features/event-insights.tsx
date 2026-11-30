@@ -42,6 +42,7 @@ import {
 import { UserAccountProfile, type UserProfile } from "./user-profile";
 import { StatisticsGroups } from "./statistics-groups";
 import { dietaryWarning } from "@/lib/dietary";
+import { ParticipantHistory } from "./participant-history";
 import { ParticipantNotes } from "./participant-notes";
 import {
   statisticLabels,
@@ -52,7 +53,7 @@ import {
   type StatisticsParticipant,
   type StatisticsRoleGroup,
 } from "@/lib/event-statistics";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableHeader,
@@ -670,128 +671,146 @@ export function ParticipantDetailDialog({
             {participant.nickname ? ` · ${participant.nickname}` : ""}
           </DialogDescription>
         </DialogHeader>
-        <ErrorBox error={error} />
-        <div className="flex flex-col gap-5">
-          <Card>
-            <CardHeader>
-              <CardTitle>Equip d’aquest esdeveniment</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {teamsLoading ? (
-                <p role="status">Carregant l’equip…</p>
-              ) : teamsError ? (
-                <ErrorBox error={teamsError} />
-              ) : teams.length ? (
-                teams.map((team) => (
-                  <div key={team.id} className="space-y-2">
-                    <p className="font-semibold">{team.name}</p>
-                    {team.description && (
-                      <p className="text-sm text-muted-foreground">
-                        {team.description}
-                      </p>
-                    )}
-                    <ul className="list-disc pl-5 text-sm">
-                      {team.members.map((member) => (
-                        <li key={member.id ?? member.nickname}>
-                          {member.name}
-                          {member.nickname ? ` · ${member.nickname}` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))
+        <Tabs defaultValue="profile">
+          <TabsList aria-label="Detall del participant">
+            <TabsTrigger value="profile">Perfil i inscripció</TabsTrigger>
+            <TabsTrigger value="history">Aquesta hack</TabsTrigger>
+          </TabsList>
+          <TabsContent value="history">
+            <ParticipantHistory eventId={eventId} userId={participant.id} />
+          </TabsContent>
+          <TabsContent
+            value="profile"
+            forceMount
+            className="data-[state=inactive]:hidden"
+          >
+            <ErrorBox error={error} />
+            <div className="flex flex-col gap-5">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Equip d’aquest esdeveniment</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {teamsLoading ? (
+                    <p role="status">Carregant l’equip…</p>
+                  ) : teamsError ? (
+                    <ErrorBox error={teamsError} />
+                  ) : teams.length ? (
+                    teams.map((team) => (
+                      <div key={team.id} className="space-y-2">
+                        <p className="font-semibold">{team.name}</p>
+                        {team.description && (
+                          <p className="text-sm text-muted-foreground">
+                            {team.description}
+                          </p>
+                        )}
+                        <ul className="list-disc pl-5 text-sm">
+                          {team.members.map((member) => (
+                            <li key={member.id ?? member.nickname}>
+                              {member.name}
+                              {member.nickname ? ` · ${member.nickname}` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Aquest participant encara no té equip en aquest
+                      esdeveniment.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+              {cv.trim() ? (
+                <Button variant="outline" asChild className="self-start">
+                  {isUrl(cv) ? (
+                    <a href={cv} target="_blank" rel="noreferrer">
+                      <FileText data-icon="inline-start" />
+                      Veure el CV
+                      <ExternalLink data-icon="inline-end" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={cvBusy}
+                      onClick={() => void openCv()}
+                    >
+                      <FileText data-icon="inline-start" />
+                      {cvBusy ? "Carregant CV…" : "Veure el CV"}
+                    </button>
+                  )}
+                </Button>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  Aquest participant encara no té equip en aquest esdeveniment.
-                </p>
+                !loading && (
+                  <p className="text-sm text-muted-foreground">
+                    Aquest participant no ha penjat cap CV.
+                  </p>
+                )
               )}
-            </CardContent>
-          </Card>
-          {cv.trim() ? (
-            <Button variant="outline" asChild className="self-start">
-              {isUrl(cv) ? (
-                <a href={cv} target="_blank" rel="noreferrer">
-                  <FileText data-icon="inline-start" />
-                  Veure el CV
-                  <ExternalLink data-icon="inline-end" />
-                </a>
+              {cvUrl && (
+                <iframe
+                  src={cvUrl}
+                  title={`CV de ${participant.name}`}
+                  className="h-[60vh] w-full rounded border"
+                />
+              )}
+              <div>
+                <p className="text-sm font-medium">Experiència</p>
+                {experience.trim() ? (
+                  <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+                    {experience}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Sense text d&apos;experiència.
+                  </p>
+                )}
+              </div>
+              <h2>Dades de la inscripció</h2>
+              {loading ? (
+                <Loading />
+              ) : present.length ? (
+                <dl className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                  {present.map((f) => (
+                    <div key={f.key}>
+                      <dt className="text-sm text-muted-foreground">
+                        {f.label}
+                      </dt>
+                      <dd className="mt-0.5 min-w-0 text-sm [overflow-wrap:anywhere]">
+                        {f.link ? (
+                          <LinkOrText value={String(f.value)} />
+                        ) : (
+                          String(f.value)
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               ) : (
-                <button
-                  type="button"
-                  disabled={cvBusy}
-                  onClick={() => void openCv()}
-                >
-                  <FileText data-icon="inline-start" />
-                  {cvBusy ? "Carregant CV…" : "Veure el CV"}
-                </button>
+                !error && (
+                  <p className="text-sm text-muted-foreground">
+                    No hi ha més dades de perfil disponibles.
+                  </p>
+                )
               )}
-            </Button>
-          ) : (
-            !loading && (
-              <p className="text-sm text-muted-foreground">
-                Aquest participant no ha penjat cap CV.
-              </p>
-            )
-          )}
-          {cvUrl && (
-            <iframe
-              src={cvUrl}
-              title={`CV de ${participant.name}`}
-              className="h-[60vh] w-full rounded border"
-            />
-          )}
-          <div>
-            <p className="text-sm font-medium">Experiència</p>
-            {experience.trim() ? (
-              <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
-                {experience}
-              </p>
-            ) : (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Sense text d&apos;experiència.
-              </p>
-            )}
-          </div>
-          <h2>Dades de la inscripció</h2>
-          {loading ? (
-            <Loading />
-          ) : present.length ? (
-            <dl className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-              {present.map((f) => (
-                <div key={f.key}>
-                  <dt className="text-sm text-muted-foreground">{f.label}</dt>
-                  <dd className="mt-0.5 min-w-0 text-sm [overflow-wrap:anywhere]">
-                    {f.link ? (
-                      <LinkOrText value={String(f.value)} />
-                    ) : (
-                      String(f.value)
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            !error && (
-              <p className="text-sm text-muted-foreground">
-                No hi ha més dades de perfil disponibles.
-              </p>
-            )
-          )}
-          <ParticipantNotes
-            eventId={eventId}
-            hackerId={participant.id}
-            onChange={onNotesChange}
-          />
-          <section className="flex flex-col gap-3 border-t pt-5">
-            <h2>Perfil de l&apos;usuari</h2>
-            <ErrorBox error={userError} />
-            {user ? (
-              <UserAccountProfile user={user} />
-            ) : (
-              !userError && <Loading />
-            )}
-          </section>
-        </div>
+              <ParticipantNotes
+                eventId={eventId}
+                hackerId={participant.id}
+                onChange={onNotesChange}
+              />
+              <section className="flex flex-col gap-3 border-t pt-5">
+                <h2>Perfil de l&apos;usuari</h2>
+                <ErrorBox error={userError} />
+                {user ? (
+                  <UserAccountProfile user={user} />
+                ) : (
+                  !userError && <Loading />
+                )}
+              </section>
+            </div>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
